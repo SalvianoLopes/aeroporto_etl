@@ -1,0 +1,116 @@
+# aeroporto_etl
+
+ETL em Python que extrai dados de voos, companhias aéreas, tipos de aeronave e destinos
+da API pública do aeroporto de Schiphol, autenticando via OAuth 2.0 (client credentials),
+e salva os resultados em arquivos CSV.
+
+## Objetivo
+
+Buscar, diariamente, os voos do dia anterior (no fuso de Amsterdam) e os catálogos de
+referência (companhias aéreas, tipos de aeronave e destinos) da API pública do Schiphol,
+organizá-los em tabelas limpas e salvá-los como CSV para análise posterior.
+
+## Fluxo (Extrair, Transformar, Salvar)
+
+1. **Autenticar** (`auth.py`): obtém um access token OAuth 2.0 via *client credentials*
+   junto à Schiphol, com cache e renovação automática.
+2. **Extrair** (`extrair.py`): busca os 4 endpoints públicos (voos, companhias aéreas,
+   tipos de aeronave, destinos), paginando automaticamente pelo header `link` da resposta.
+3. **Transformar** (`transformar.py`): achata o JSON aninhado em colunas planas, converte
+   colunas de data/hora completas para UTC e remove duplicatas conhecidas.
+4. **Salvar** (`salvar.py`): grava cada tabela como CSV (separador `;`) na pasta `dados/`.
+
+O ponto de entrada que executa o fluxo completo é `main.py`.
+
+## Credenciais
+
+Este projeto usa OAuth 2.0 (client credentials) com a API da Schiphol. Você precisa de
+um `client_id` e um `client_secret` próprios — nunca compartilhe nem versione esses
+valores.
+
+Para obter suas credenciais:
+
+1. Crie uma conta no portal de desenvolvedores da Schiphol.
+2. Registre uma aplicação/produto para obter acesso à API pública de voos.
+3. Copie o `client_id` e o `client_secret` gerados para a sua aplicação.
+
+### Configurando o `.env`
+
+Crie um arquivo `.env` na raiz do projeto (ele é ignorado pelo git) com:
+
+```
+SCHIPHOL_CLIENT_ID=<seu_client_id>
+SCHIPHOL_CLIENT_SECRET=<seu_client_secret>
+```
+
+Recomenda-se restringir a permissão do arquivo ao seu usuário:
+
+```
+chmod 600 .env
+```
+
+## Instalação
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Como rodar
+
+Com o `.env` configurado e o ambiente virtual ativado:
+
+```bash
+# Testa a autenticacao (nao imprime o token, so status/metadados)
+python teste_token.py
+
+# Roda o ETL completo: extrai, transforma e salva os CSVs em dados/
+python main.py
+```
+
+## Os 4 CSVs gerados em `dados/`
+
+Todos usam `;` como separador.
+
+- **`voos.csv`** — voos do dia anterior (Amsterdam). Inclui horários previstos/reais,
+  gate, pier, terminal, direção do voo (`flightDirection`: `A` chegada / `D` partida),
+  tipo de serviço (`serviceType`), companhia e rota.
+- **`aeronaves.csv`** — catálogo de tipos de aeronave (`iataMain`, `iataSub`,
+  `longDescription`, `shortDescription`).
+- **`companhias.csv`** — catálogo de companhias aéreas (`iata`, `icao`, `nvls`,
+  `publicName`).
+- **`destinos.csv`** — catálogo de destinos (`country`, `iata`, `publicName_dutch`,
+  `publicName_english`, `city`).
+
+## Decisões e aprendizados
+
+- **`User-Agent` obrigatório no gateway**: o gateway (Azure Application Gateway) na
+  frente da API bloqueia o `User-Agent` padrão da biblioteca `requests` com um 403
+  genérico (página HTML, sem corpo JSON). A sessão de extração e os scripts de teste
+  enviam um `User-Agent` fixo (`aeroporto-etl/1.0`) para contornar isso.
+- **`urljoin` precisa de barra final em `BASE_URL`**: com `BASE_URL` sem `/` no final,
+  `urljoin` descarta o segmento `public` do caminho. A correção foi usar
+  `BASE_URL = "https://api.schiphol.nl/public/"` (com barra final) e manter os
+  `ENDPOINT_*` sem barra inicial, resultando em URLs como
+  `https://api.schiphol.nl/public/public-flights/v4/flights`.
+- **`scheduleTime` fica como texto**: esse campo da API traz só o horário
+  (`HH:MM:SS`), em hora local de Amsterdam, sem data. Convertê-lo com `pd.to_datetime`
+  sem uma data para ancorar fazia a biblioteca preencher a data que faltava com a data
+  em que o script estava rodando — produzindo um timestamp com a data errada. A
+  transformação agora detecta colunas só-de-horário e as mantém como texto.
+- **`drop_duplicates()` em destinos**: a API retorna alguns destinos sem código IATA
+  (pontos genéricos como "BOOREILAND" ou "Onbekend") que saem como linhas idênticas em
+  todas as colunas. Investigação por página confirmou que não é sobreposição de
+  paginação (algumas duplicatas caem na mesma página, não em páginas adjacentes) — é a
+  própria API que tem mais de um registro sem código com o mesmo texto de exibição.
+  Como as linhas são idênticas, remover a duplicata não perde informação.
+- **Chaves únicas por tabela**: nenhum dos catálogos tem um código 100% confiável como
+  chave primária.
+  - `companhias.csv`: `nvls` é único e sem nulos — é a chave mais confiável.
+  - `destinos.csv`: `iata` é único quando presente, mas várias linhas não têm código
+    (destinos genéricos sem chave natural).
+  - `aeronaves.csv`: o código IATA (`iataMain`+`iataSub`) não é granular o
+    suficiente — vários modelos reais de aeronave compartilham o mesmo código de 3
+    letras (ex.: `PAG`/`PA1` cobre 7 modelos Piper diferentes). Não há um código mais
+    fino disponível na API pública.

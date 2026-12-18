@@ -1,8 +1,12 @@
 """Teste manual dos endpoints da API do Schiphol (sem expor credenciais ou access_token)."""
 
+import sys
+from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from auth import get_token
 from constantes import (

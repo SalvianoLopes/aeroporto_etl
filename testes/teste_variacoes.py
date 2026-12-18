@@ -1,9 +1,13 @@
 """Testa variacoes de headers em public-flights/v4/flights para descobrir por que o
 gateway devolve 403 (sem expor credenciais ou access_token)."""
 
+import sys
+from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from auth import get_token
 from constantes import BASE_URL, ENDPOINT_FLIGHTS

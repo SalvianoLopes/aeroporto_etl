@@ -4,47 +4,11 @@ ETL em Python que extrai dados de voos, companhias aéreas, tipos de aeronave e 
 da API pública do aeroporto de Schiphol, autenticando via OAuth 2.0 (client credentials),
 e salva os resultados em arquivos CSV.
 
-## Créditos e origem
-
-Este projeto é baseado no projeto da Trilha de Engenharia de Dados da
-[Asimov Academy](https://asimov.academy/) (licença MIT) e foi adaptado por mim
-(Salviano Lopes) para a nova autenticação OAuth 2.0 da API da Schiphol. Veja
-[LICENSE](LICENSE) para os termos e avisos de copyright.
-
-## O que eu adaptei/resolvi
-
-- Migração da autenticação de `app_id`/`app_key` para **OAuth 2.0 client
-  credentials**, com cache do access token e renovação automática quando expira ou
-  quando a API responde 401.
-- Diagnóstico e correção de um **403 em HTML** (não um erro JSON da API): o gateway
-  bloqueava o `User-Agent` padrão do `requests`; a correção foi enviar um
-  `User-Agent` fixo em todas as requisições.
-- Correção de um bug no **`urljoin`**: sem barra final em `BASE_URL`, o segmento
-  `public` do caminho era descartado, gerando 404 em todos os endpoints.
-- Correção do campo **`scheduleTime`**, que só traz horário (sem data) e estava
-  sendo convertido para `datetime` com a data errada (a data de execução do
-  script); agora fica como texto.
-- Aplicação de **`drop_duplicates()`** no catálogo de destinos, depois de
-  investigar (por página) que a causa não era sobreposição de paginação, e sim
-  registros sem código IATA repetidos na própria API.
-- **Validação dos dados** gerados: confirmação de que os 4.762 voos extraídos
-  pertencem todos a uma única data (o dia anterior em Amsterdam, sem vazamento de
-  outras datas na paginação), e levantamento de qual coluna serve como chave
-  única razoável em cada catálogo (`nvls` em companhias aéreas, `iata` em
-  destinos, nenhuma chave granular o suficiente em aeronaves).
-
-## Fonte dos dados
-
-Os dados vêm da API pública do
-[Schiphol Developer Portal](https://developer.schiphol.nl/). Os CSVs gerados em
-`dados/` **não são versionados neste repositório** — cada pessoa deve gerar os
-seus próprios, usando suas próprias credenciais (veja a seção Credenciais abaixo).
-
 ## Objetivo
 
-Buscar, diariamente, os voos do dia anterior (no fuso de Amsterdam) e os catálogos de
-referência (companhias aéreas, tipos de aeronave e destinos) da API pública do Schiphol,
-organizá-los em tabelas limpas e salvá-los como CSV para análise posterior.
+Busca os voos do dia anterior (fuso de Amsterdam) e os catálogos de referência
+(companhias aéreas, tipos de aeronave e destinos) da API pública do Schiphol,
+organizando-os em tabelas limpas e salvando-os como CSV para análise posterior.
 
 ## Fluxo (Extrair, Transformar, Salvar)
 
@@ -57,6 +21,13 @@ organizá-los em tabelas limpas e salvá-los como CSV para análise posterior.
 4. **Salvar** (`salvar.py`): grava cada tabela como CSV (separador `;`) na pasta `dados/`.
 
 O ponto de entrada que executa o fluxo completo é `main.py`.
+
+## Fonte dos dados
+
+Os dados vêm da API pública do
+[Schiphol Developer Portal](https://developer.schiphol.nl/). Os CSVs gerados em
+`dados/` **não são versionados neste repositório** — cada pessoa deve gerar os
+seus próprios, usando suas próprias credenciais (veja a seção Credenciais abaixo).
 
 ## Credenciais
 
@@ -99,7 +70,7 @@ Com o `.env` configurado e o ambiente virtual ativado:
 
 ```bash
 # Testa a autenticacao (nao imprime o token, so status/metadados)
-python teste_token.py
+python testes/teste_token.py
 
 # Roda o ETL completo: extrai, transforma e salva os CSVs em dados/
 python main.py
@@ -118,6 +89,30 @@ Todos usam `;` como separador.
   `publicName`).
 - **`destinos.csv`** — catálogo de destinos (`country`, `iata`, `publicName_dutch`,
   `publicName_english`, `city`).
+
+## O que eu adaptei/resolvi
+
+- Migração da autenticação de `app_id`/`app_key` para **OAuth 2.0 client
+  credentials**, com cache do access token e renovação automática quando expira ou
+  quando a API responde 401.
+- Diagnóstico e correção de um **403 em HTML** (não um erro JSON da API): o gateway
+  bloqueava o `User-Agent` padrão do `requests`; a correção foi enviar um
+  `User-Agent` fixo em todas as requisições.
+- Correção de um bug no **`urljoin`**: sem barra final em `BASE_URL`, o segmento
+  `public` do caminho era descartado, gerando 404 em todos os endpoints.
+- Correção de um bug que eu mesmo introduzi na minha transformação: o campo
+  **`scheduleTime`** só traz horário (sem data), mas minha conversão genérica de
+  colunas de data/hora estava convertendo-o para `datetime` com a data errada (a
+  data de execução do script, não a do voo). Identifiquei e corrigi, deixando a
+  coluna como texto.
+- Aplicação de **`drop_duplicates()`** no catálogo de destinos, depois de
+  investigar (por página) que a causa não era sobreposição de paginação, e sim
+  registros sem código IATA repetidos na própria API.
+- **Validação dos dados** gerados: confirmação de que os 4.762 voos extraídos
+  pertencem todos a uma única data (o dia anterior em Amsterdam, sem vazamento de
+  outras datas na paginação), e levantamento de qual coluna serve como chave
+  única razoável em cada catálogo (`nvls` em companhias aéreas, `iata` em
+  destinos, nenhuma chave granular o suficiente em aeronaves).
 
 ## Decisões e aprendizados
 
@@ -150,3 +145,13 @@ Todos usam `;` como separador.
     suficiente — vários modelos reais de aeronave compartilham o mesmo código de 3
     letras (ex.: `PAG`/`PA1` cobre 7 modelos Piper diferentes). Não há um código mais
     fino disponível na API pública.
+
+## Créditos e origem
+
+Este projeto é baseado no projeto da Trilha de Engenharia de Dados da
+[Asimov Academy](https://asimov.academy/) (licença MIT) e foi adaptado por mim
+(Salviano Lopes) para a nova autenticação OAuth 2.0 da API da Schiphol. Veja
+[LICENSE](LICENSE) para os termos e avisos de copyright.
+
+Desenvolvido com apoio do Claude Code; eu diagnostiquei, validei e decidi cada
+correção.

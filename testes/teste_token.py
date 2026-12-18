@@ -1,5 +1,10 @@
 """Testa a obtencao do token OAuth sem expor credenciais nem o access_token."""
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from auth import ErroAutenticacao, obter_info_token
 
 

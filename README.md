@@ -29,6 +29,12 @@ Os dados vêm da API pública do
 `dados/` **não são versionados neste repositório** — cada pessoa deve gerar os
 seus próprios, usando suas próprias credenciais (veja a seção Credenciais abaixo).
 
+Os dados pertencem a Schiphol e seguem os termos do Developer Center
+(https://developer.schiphol.nl/terms-and-conditions). Este repositório não
+inclui dados. Pelos termos específicos da Flight API, os dados obtidos não
+podem ser armazenados por mais de 24 horas, então os CSVs devem ser gerados,
+usados e apagados dentro desse prazo.
+
 ## Credenciais
 
 Este projeto usa OAuth 2.0 (client credentials) com a API da Schiphol. Você precisa de
@@ -89,6 +95,8 @@ Todos usam `;` como separador.
   `publicName`).
 - **`destinos.csv`** — catálogo de destinos (`country`, `iata`, `publicName_dutch`,
   `publicName_english`, `city`).
+
+Apague a pasta `dados/` depois de usar (limite de 24 horas da Flight API).
 
 ## O que eu adaptei/resolvi
 

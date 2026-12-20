@@ -82,6 +82,25 @@ python testes/teste_token.py
 python main.py
 ```
 
+## Rodando com Docker
+
+O ETL também roda em container (`python:3.12-slim`, build em dois estágios, usuário sem root). A chave de acesso **não entra na imagem**: ela é passada só na hora de rodar.
+
+```bash
+# Constrói a imagem
+docker build -t aeroporto-etl:1.0 .
+
+# Roda o ETL: lê as credenciais do .env e grava os CSVs em dados/ (volume)
+docker run --rm --env-file .env -v "$PWD/dados:/app/dados" aeroporto-etl:1.0
+```
+
+Cuidados:
+
+- O `.dockerignore` deixa `.env`, `dados/`, `venv/` e `.git` fora da imagem.
+- O container roda como o usuário `app` (UID 1000), não como root.
+- No `.env` usado com `--env-file`, escreva `CHAVE=valor` sem aspas (o Docker não as remove).
+- Os CSVs seguem a regra do Schiphol de no máximo 24 h: apague `dados/` depois de analisar.
+
 ## Os 4 CSVs gerados em `dados/`
 
 Todos usam `;` como separador.

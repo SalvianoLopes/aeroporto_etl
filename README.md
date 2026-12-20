@@ -173,6 +173,19 @@ Apague a pasta `dados/` depois de usar (limite de 24 horas da Flight API).
     letras (ex.: `PAG`/`PA1` cobre 7 modelos Piper diferentes). Não há um código mais
     fino disponível na API pública.
 
+## Análise exploratória (voos de 19/12/2026)
+
+O script `analise.py` lê os CSVs gerados e imprime **apenas resultados agregados** (nenhum voo individual). O resultado desse dia está em `resultados/analise_2026-12-19.txt`.
+
+Principais achados:
+
+- **A API devolve os codeshares como linhas separadas.** Eram 4.518 linhas, mas só 1.223 voos reais (`flightName == mainFlight`). Sem esse filtro, parceiras da KLM, como DL e KQ, apareciam como grandes operadoras no Schiphol.
+- A KLM opera 673 dos 1.223 voos (55%), seguida da Transavia (92) e da easyJet (71, somando EC e U2).
+- As chegadas se concentram em ondas às 8h, 13h e 19h (horário de Amsterdam), padrão típico de um hub.
+- Das 598 chegadas com pouso registrado, 88,8% foram pontuais ou adiantadas (até 15 min de atraso) e 7,2% atrasaram mais de 30 min.
+
+Limitação: é um único dia (sábado, perto do Natal), então os números não devem ser generalizados.
+
 ## Créditos e origem
 
 Este projeto é baseado no projeto da Trilha de Engenharia de Dados da

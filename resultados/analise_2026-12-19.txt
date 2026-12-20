@@ -1,0 +1,77 @@
+Linhas na API (com codeshares): 4518
+Total de voos: 1223
+
+Voos por hora (Amsterdam) e direcao (A=chegada, D=partida):
+flightDirection   A   D
+hora                   
+0                10   0
+1                 0   1
+2                 1   0
+4                 1   0
+5                 5   3
+6                 9  22
+7                40  31
+8                67  30
+9                36  64
+10               30  57
+11               50  34
+12               31  56
+13               58  30
+14               29  59
+15               40  27
+16               27  41
+17               19  26
+18               25  17
+19               68  15
+20               27  40
+21               11  51
+22               14   7
+23               14   0
+
+Top 10 companhias (prefixo IATA):
+prefixIATA
+KL    673
+HV     92
+EC     43
+U2     28
+DL     26
+LH     18
+BA     16
+OR     15
+VY     12
+EK     12
+Name: count, dtype: int64
+
+Chegadas com pouso real registrado: 598
+Atraso mediano (min): -9.6
+Atraso medio (min): -4.5
+Pontuais ou adiantadas (ate 15 min de atraso): 88.8 %
+Atraso acima de 30 min: 7.2 %
+
+Top 10 destinos (partidas):
+codigo
+LHR    14
+DUB    12
+CDG    11
+BCN    10
+MAD    10
+FRA    10
+MUC    10
+ZRH     9
+CPH     9
+MAN     9
+Name: count, dtype: int64
+
+Top 10 origens (chegadas):
+codigo
+DUB    12
+LHR    12
+BCN    11
+CDG    11
+MAD    10
+MUC    10
+CPH     9
+FRA     9
+MAN     9
+LIN     9
+Name: count, dtype: int64
